@@ -13,6 +13,7 @@ const pct = x => `${Math.round(x * 100)}%`;
 
 /* ---------------- icons ---------------- */
 const ICONS = {
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -119,44 +120,78 @@ function askName(current = '') {
   });
 }
 
-/* ---------------- overview ---------------- */
+/* ---------------- home ---------------- */
 function renderOverview() {
-  const subs = store.data.subs;
-  if (!store.data.assignments.length) {
-    content.innerHTML = `
-    <div class="page-head"><div><h1 class="page-title">Overview</h1></div></div>
-    <div class="card empty-state">
-      <h2>Check your first class</h2>
-      <p>Make an assignment, drop in the students’ Word or PDF files, and Veracite checks each one for matching sources, signs of AI writing, tricks used to fool checkers and references that don’t exist. Everything runs in this browser; files are never uploaded.</p>
-      <div class="actions">
-        <button class="btn primary" type="button" id="emptyNew">New assignment</button>
-        <button class="btn" type="button" id="emptySample">Try a sample paper</button>
-      </div>
-    </div>`;
-    $('emptyNew').onclick = () => $('newAssignmentBtn').click();
-    $('emptySample').onclick = addSample;
-    return;
-  }
-  const names = new Map(store.data.assignments.map(a => [a.id, a.name]));
-  const checking = subs.filter(s => ['queued', 'reading', 'checking'].includes(s.status)).length;
+  const has = store.data.assignments.length > 0;
+  const firstA = store.data.assignments[0];
   content.innerHTML = `
-    <div class="page-head">
-      <div><h1 class="page-title">Overview</h1>
-      <p class="page-sub">${store.data.assignments.length} assignment${store.data.assignments.length === 1 ? '' : 's'}, ${subs.length} submission${subs.length === 1 ? '' : 's'}${checking ? `, ${checking} being checked` : ''}</p></div>
-      <div class="page-actions"><button class="btn" type="button" id="ovSample">Add sample</button><button class="btn primary" type="button" id="ovNew">${icon('plus')}New assignment</button></div>
-    </div>
-    ${insightsHtml(subs, { scope: 'all', assignmentName: id => names.get(id) || '', link: reportLink })}
-    ${recentTable(subs.slice().sort((a, b) => b.submitted - a.submitted).slice(0, 8), names)}`;
-  $('ovNew').onclick = () => $('newAssignmentBtn').click();
-  $('ovSample').onclick = addSample;
-  bindTable();
-}
+  <div class="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>See where a paper came from.</h1>
+        <p>Veracite checks student work for copied and reworded passages, signs of AI writing, tricks used to fool checkers and references that don’t exist. Reports show the Word or PDF file exactly as it was handed in, with every finding marked on the page.</p>
+        <div class="hero-actions">
+          ${has ? `<a class="btn primary" href="#/a/${encodeURIComponent(firstA.id)}">Open ${escapeHtml(firstA.name)}</a><button class="btn" type="button" id="homeNew">${icon('plus')}New assignment</button>`
+            : `<button class="btn primary" type="button" id="homeNew">${icon('plus')}New assignment</button><button class="btn" type="button" id="homeSample">Try a sample paper</button>`}
+        </div>
+        <p class="hero-note">Runs in your browser. Files are never uploaded.</p>
+      </div>
+      <div class="hero-demo" aria-hidden="true">
+        <div class="demo-bar"><span>Similarity <b class="pill s2">31%</b></span><span>AI writing <b class="pill ai">58%</b></span><span>Flags <b class="pill f2">3</b></span></div>
+        <div class="demo-page">
+          <p><mark style="--c:var(--m1)">Photosynthesis is a system of biological processes by which organisms convert light energy</mark> into chemical energy that later fuels their activities.</p>
+          <p>When I first grew basil on my windowsill, I didn’t think about any of this.</p>
+          <p><span class="demo-ai">Moreover, it plays a crucial role in maintaining the delicate balance of our planet’s ecosystems, providing energy, nutrients, and oxygen.</span></p>
+          <p>Th<mark class="demo-fl">е</mark>s<mark class="demo-fl">е</mark> results show how much is still <mark style="--c:var(--m2)">unknown about light use in cities</mark>.</p>
+        </div>
+      </div>
+    </section>
 
-function recentTable(subs, names) {
-  if (!subs.length) return '';
-  return `<div class="card"><div class="card-tools"><h2 style="font-size:15px;margin:0">Latest submissions</h2></div>
-    <div class="table-wrap"><table class="subs"><thead><tr><th>Student</th><th class="hide-sm">Assignment</th><th class="hide-sm">Submitted</th><th class="c">Similarity</th><th class="c">AI writing</th><th class="c">Flags</th><th></th></tr></thead>
-    <tbody>${subs.map(s => rowHtml(s, names.get(s.aid))).join('')}</tbody></table></div></div>`;
+    <section class="feat">
+      <h2>Four checks in every report</h2>
+      <div class="feat-grid">
+        <article>
+          <div class="spec"><mark style="--c:var(--m1)">convert light energy into chemical energy</mark><span class="src-line"><span class="chip" style="--c:var(--m1)">1</span>Wikipedia: Photosynthesis</span></div>
+          <h3>Similarity</h3>
+          <p>Matches word-for-word and reworded passages against Wikipedia, academic papers from OpenAlex, the web (with a Google key) and the other submissions in your classes. Each source gets its own colour.</p>
+        </article>
+        <article>
+          <div class="spec"><span class="demo-ai">Moreover, it serves as the foundation of virtually every food chain.</span></div>
+          <h3>AI writing</h3>
+          <p>Reads sentence rhythm, stock phrasing and formulaic transitions, and can run a small language model in the browser for a deeper scan. Shades the paragraphs that read most like AI and explains why.</p>
+        </article>
+        <article>
+          <div class="spec">Th<mark class="demo-fl">е</mark>s<mark class="demo-fl">е</mark> r<mark class="demo-fl">е</mark>sults <span class="chip-t">Cyrillic “е”</span></div>
+          <h3>Integrity flags</h3>
+          <p>Catches look-alike letters from other alphabets, invisible characters, hidden white or tiny text in Word files, image-only PDF pages, paraphrasing-tool phrases and leftovers from AI chats.</p>
+        </article>
+        <article>
+          <div class="spec">Miller, J. (2021). Journal of Urban Botany… <span class="st bad">DOI doesn’t exist</span></div>
+          <h3>References</h3>
+          <p>Looks up every reference in CrossRef and flags invented DOIs, works that can’t be found and details that don’t match. Also spots in-text citations missing from the list.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="more">
+      <div><h3>The original file, not extracted text</h3><p>Word and PDF submissions keep their pages, tables and headings. Highlights are drawn on the real layout.</p></div>
+      <div><h3>Whole classes at once</h3><p>Drop in a folder of files. Student names come from file names, and each paper is compared with its classmates.</p></div>
+      <div><h3>Insights per assignment</h3><p>Score trends, a scores-by-student chart and the papers that need a closer look.</p></div>
+      <div><h3>Reports to share</h3><p>PDF reports with a summary cover, the original file, CSV scores for a class and JSON data.</p></div>
+    </section>
+
+    <section class="steps">
+      <h2>How a check works</h2>
+      <ol>
+        <li><b>Add files</b><span>Word, PDF, OpenDocument, RTF, HTML or text, up to 250 MB each.</span></li>
+        <li><b>Veracite searches and compares</b><span>Only short search phrases and reference details leave the browser.</span></li>
+        <li><b>Read the reports</b><span>Open Similarity, AI writing or Flags from any row and judge for yourself.</span></li>
+      </ol>
+      <p class="steps-note">Scores point you to what deserves a look. They aren’t proof on their own, especially AI writing scores.</p>
+    </section>
+  </div>`;
+  $('homeNew').onclick = () => $('newAssignmentBtn').click();
+  if ($('homeSample')) $('homeSample').onclick = addSample;
 }
 
 /* ---------------- assignment page ---------------- */
@@ -334,7 +369,7 @@ function openRowMenu(btn, s) {
       if (!confirm(`Delete ${s.student || s.title}’s submission and its report? This can’t be undone.`)) return;
       await store.deleteSubmission(s.id);
       renderSidebar();
-      route.name === 'assignment' ? renderAssignment() : renderOverview();
+      if (route.name === 'assignment') renderAssignment();
     }
   };
   m.querySelector('a, button')?.focus();
@@ -534,8 +569,7 @@ async function runOne(s) {
     s.error = e.message || String(e);
   }
   store.saveLists();
-  if (route.name === 'overview' && !content.querySelector(`tr[data-sid="${s.id}"]`) && s.status === 'done') renderOverview();
-  else refreshRow(s);
+  refreshRow(s);
   if (report.sid === s.id && !$('report').hidden) openReport(s.id, report.mode, true);
 }
 

@@ -15,7 +15,7 @@ An originality and integrity checker that runs entirely in the browser. Document
 - **Assignments and submissions**: add a class's files in one go; student names are guessed from file names like `Name - Title.docx`. Each row shows Similarity, AI writing and Flags scores.
 - **Original layout**: reports show Word and PDF files as they look, not as extracted text, with matches highlighted on the page.
 - **Three reports**: Similarity (sources, colour-coded matches, source excerpts), AI writing (paragraph shading and the signals behind the score) and Flags (integrity flags and reference checks).
-- **Dashboard**: an overview across all assignments, plus Insights for each one: score trends, papers needing a closer look, score spread, common flags, most-matched sources and scores by student.
+- **Home and insights**: a home page explaining each check, plus an Insights tab for each assignment with: score trends, papers needing a closer look, score spread, common flags, most-matched sources and scores by student.
 - **Exports**: PDF report with a cover summary, the original file, report data as JSON and a CSV of scores per assignment.
 
 Files: .docx, .pdf, .odt, .rtf, .html, .txt and .md, up to 250 MB.
