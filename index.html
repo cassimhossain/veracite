@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veracite — originality and integrity checker</title>
+<meta name="description" content="Check student work for matching sources, AI writing signals, tricks used to fool checkers and invented references. Runs in your browser; files are never uploaded.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c2230'/%3E%3Crect x='8' y='10' width='16' height='3.5' rx='1' fill='%23ffd65c'/%3E%3Crect x='8' y='17' width='11' height='3.5' rx='1' fill='%23b8a6ff'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navigation">
+    <div class="side-top">
+      <a class="brand" href="#/">
+        <span class="logo" aria-hidden="true"><i></i><i></i></span>
+        Veracite
+      </a>
+      <button class="icon-btn side-close" id="sideClose" type="button" aria-label="Close menu"></button>
+    </div>
+    <nav class="side-nav">
+      <a href="#/" data-nav="overview" class="side-link"><span class="ic" data-icon="grid"></span>Overview</a>
+    </nav>
+    <div class="side-section">
+      <div class="side-heading">
+        <span>Assignments</span>
+        <button class="icon-btn" id="newAssignmentBtn" type="button" aria-label="New assignment" data-icon="plus"></button>
+      </div>
+      <ul class="side-list" id="assignmentList"></ul>
+    </div>
+    <div class="side-bottom">
+      <a href="#/settings" data-nav="settings" class="side-link"><span class="ic" data-icon="gear"></span>Settings</a>
+      <p class="side-note">Files stay in this browser.</p>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main">
+    <header class="mobile-bar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Open menu" data-icon="menu"></button>
+      <a class="brand" href="#/"><span class="logo" aria-hidden="true"><i></i><i></i></span>Veracite</a>
+    </header>
+    <main id="content" tabindex="-1"></main>
+  </div>
+</div>
+
+<!-- Report viewer -->
+<section class="report" id="report" hidden aria-label="Report">
+  <header class="report-bar">
+    <button class="icon-btn" id="reportBack" type="button" aria-label="Back to submissions" data-icon="back"></button>
+    <div class="report-who">
+      <div class="report-student" id="reportStudent"></div>
+      <div class="report-file" id="reportFile"></div>
+    </div>
+    <nav class="report-tabs" role="tablist" aria-label="Report type">
+      <button role="tab" type="button" data-mode="similarity" id="tabSim"><span class="t">Similarity</span><span class="v" id="tabSimV"></span></button>
+      <button role="tab" type="button" data-mode="ai" id="tabAi"><span class="t">AI writing</span><span class="v" id="tabAiV"></span></button>
+      <button role="tab" type="button" data-mode="flags" id="tabFlags"><span class="t">Flags</span><span class="v" id="tabFlagsV"></span></button>
+    </nav>
+    <div class="menu-wrap">
+      <button class="btn" id="reportDownload" type="button" aria-haspopup="true" aria-expanded="false"><span data-icon="download"></span>Download</button>
+      <div class="menu" id="reportMenu" hidden role="menu">
+        <button role="menuitem" type="button" data-act="pdf">PDF report</button>
+        <button role="menuitem" type="button" data-act="original">Original file</button>
+        <button role="menuitem" type="button" data-act="json">Report data (JSON)</button>
+      </div>
+    </div>
+  </header>
+  <div class="report-body">
+    <div class="doc-pane" id="docPane">
+      <div class="print-cover" id="printCover"></div>
+      <div class="doc-loading" id="docLoading">Opening document…</div>
+      <div id="viewerHost"></div>
+    </div>
+    <aside class="side-panel" id="sidePanel"></aside>
+  </div>
+</section>
+
+<dialog class="modal" id="uploadModal" aria-labelledby="uploadTitle">
+  <form method="dialog" class="modal-inner" id="uploadForm">
+    <header class="modal-head">
+      <h2 id="uploadTitle">Add submissions</h2>
+      <button class="icon-btn" value="cancel" type="submit" aria-label="Close" data-icon="close"></button>
+    </header>
+    <div class="modal-body">
+      <div class="seg" role="tablist">
+        <button type="button" class="on" data-up="files" role="tab">Upload files</button>
+        <button type="button" data-up="paste" role="tab">Paste text</button>
+      </div>
+      <div id="upFiles">
+        <label class="dropzone" id="dropzone" for="upInput">
+          <span data-icon="upload" class="dz-ic"></span>
+          <b>Drop files here or choose files</b>
+          <span>Word, PDF, OpenDocument, RTF, HTML or text, up to 250 MB each</span>
+        </label>
+        <input type="file" id="upInput" multiple accept=".docx,.pdf,.odt,.rtf,.html,.htm,.txt,.md" hidden>
+        <ul class="up-list" id="upList"></ul>
+      </div>
+      <div id="upPaste" hidden>
+        <div class="field-row">
+          <label class="field">Student <input type="text" id="pasteStudent" autocomplete="off"></label>
+          <label class="field">Title <input type="text" id="pasteTitle" autocomplete="off"></label>
+        </div>
+        <label class="field">Text <textarea id="pasteText" rows="10" placeholder="Paste the submission"></textarea></label>
+      </div>
+      <details class="check-opts" id="checkOpts">
+        <summary>Check settings for this assignment</summary>
+        <div class="opts-grid" id="optsGrid"></div>
+      </details>
+    </div>
+    <footer class="modal-foot">
+      <span class="muted" id="upSummary"></span>
+      <button class="btn primary" id="upSubmit" type="button" disabled>Add and check</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="modal small" id="nameModal" aria-labelledby="nameTitle">
+  <form method="dialog" class="modal-inner" id="nameForm">
+    <header class="modal-head"><h2 id="nameTitle">New assignment</h2></header>
+    <div class="modal-body">
+      <label class="field">Name <input type="text" id="nameInput" required placeholder="For example, Unit 10 Task 3" autocomplete="off"></label>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok" type="submit" id="nameOk">Create</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="row-menu menu" id="rowMenu" hidden role="menu"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
